@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chúc mừng 8/3 - Dành riêng cho bạn</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-pink: #ff85a2;
+            --dark-pink: #ff4d6d;
+            --bg-color: #fff5f7;
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            font-family: 'Quicksand', sans-serif;
+            background-color: var(--bg-color);
+            overflow: hidden;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        /* GIAI ĐOẠN 1: NHẬP TÊN */
+        #name-overlay {
+            position: fixed; inset: 0; background: white;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 100;
+        }
+        .highlight-name-large {
+            color: var(--dark-pink); font-size: 2.5rem; font-weight: bold;
+            display: inline-block; animation: heartBeat 1.5s infinite;
+        }
+        @keyframes heartBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        
+        input {
+            padding: 12px 25px; font-size: 1.2rem; border: 2px solid var(--primary-pink);
+            border-radius: 25px; outline: none; margin-top: 20px; text-align: center;
+        }
+
+        /* MÀN HÌNH CHÍNH: MÈO & BÀN PHÍM */
+        #main-content { display: none; width: 100%; height: 100%; text-align: center; position: relative; }
+        .keypad { display: grid; grid-template-columns: repeat(3, 70px); gap: 15px; justify-content: center; margin-top: 20px; }
+        .key {
+            width: 70px; height: 70px; background: white;
+            border: 2px solid var(--primary-pink); border-radius: 50%;
+            display: flex; justify-content: center; align-items: center; font-size: 1.5rem; cursor: pointer;
+        }
+        .key:active { transform: scale(0.9); background: var(--primary-pink); color: white; }
+        .dots { display: flex; justify-content: center; gap: 12px; margin-bottom: 10px; }
+        .dot { width: 12px; height: 12px; border: 1px solid var(--primary-pink); border-radius: 50%; }
+        .dot.active { background: var(--dark-pink); }
+
+        #canvas { position: fixed; inset: 0; pointer-events: none; z-index: 50; display: none; }
+
+        /* GIAI ĐOẠN 4: LỜI CHÚC & HOA KẾT TIM */
+        #final-screen {
+            display: none; position: fixed; inset: 0; 
+            background: radial-gradient(circle, #ffe5ec 0%, #ffc2d1 100%);
+            z-index: 60; flex-direction: column; justify-content: center; align-items: center;
+        }
+        
+        #flower-heart-container {
+            position: absolute; top: 45%; left: 50%;
+            transform: translate(-50%, -50%); width: 1px; height: 1px; z-index: 61;
+        }
+
+        .flower-in-heart {
+            position: absolute; font-size: 40px;
+            transition: all 2.5s cubic-bezier(0.19, 1, 0.22, 1);
+            animation: sway 3s infinite ease-in-out; opacity: 0;
+            white-space: nowrap; pointer-events: none;
+        }
+
+        @keyframes sway {
+            0%, 100% { transform: translate(-50%, -50%) rotate(-10deg); }
+            50% { transform: translate(-50%, -50%) rotate(10deg); }
+        }
+
+        /* KHUNG LỜI CHÚC HÌNH CHỮ NHẬT NGANG - ĐÃ SỬA LỖI TÁCH DÒNG */
+        .message {
+            font-size: 1.05rem; color: #a4133c; 
+            width: 580px; max-width: 90vw; 
+            min-height: 200px; 
+            z-index: 70;
+            line-height: 1.8; font-weight: 600; padding: 40px;
+            background: rgba(255, 255, 255, 0.3); 
+            border-radius: 30px;
+            backdrop-filter: blur(12px); 
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            opacity: 0; text-align: center;
+            display: block; /* Đổi sang block để chữ chảy tự nhiên */
+            transform: translateY(20px);
+            transition: all 1.5s ease;
+        }
+
+        .highlight-inline { 
+            color: #ff0054; font-weight: 800; font-size: 1.3rem; 
+            display: inline; border-bottom: 2px solid #ff85a2;
+        }
+
+        .btn-surprise {
+            padding: 12px 35px; background: linear-gradient(45deg, #ff4d6d, #ff85a2);
+            color: white; border: none; border-radius: 35px; font-size: 1rem; cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 77, 109, 0.4); z-index: 80;
+            margin-top: 30px; opacity: 0; transition: 0.5s; font-weight: bold;
+        }
+
+        .falling { position: fixed; top: -50px; z-index: 99; pointer-events: none; animation: fall linear forwards; }
+        @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+        .shake { animation: shake 0.3s; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+    </style>
+</head>
+<body>
+
+    <div id="name-overlay">
+        <h2 style="color: #666;">Tên bạn là gì nhỉ?</h2>
+        <input type="text" id="name-input" placeholder="Nhập tên của bạn...">
+        <button class="btn-surprise" style="opacity:1; margin-top:20px;" onclick="startGame()">Tiếp tục</button>
+    </div>
+
+    <div id="main-content">
+        <div id="display-name-header" style="font-size: 1.6rem; color: #ff4d6d; margin-top: 30px; font-weight: bold;"></div>
+        <h2 style="color: #555; font-size: 1.3rem;">Hôm nay là ngày gì mà vui thế nhỉ?</h2>
+        <div style="display: flex; justify-content: space-around; width: 80%; max-width: 450px; margin: 40px auto; height: 100px; position: relative;">
+            <div id="cat-l" style="font-size: 60px; position: absolute; left: 0; transition: 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);">🐱💔</div>
+            <div id="cat-r" style="font-size: 60px; position: absolute; right: 0; transition: 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);">💔🐱</div>
+        </div>
+        <div id="keypad-area">
+            <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+            <div class="keypad">
+                <div class="key" onclick="press(1)">1</div><div class="key" onclick="press(2)">2</div><div class="key" onclick="press(3)">3</div>
+                <div class="key" onclick="press(4)">4</div><div class="key" onclick="press(5)">5</div><div class="key" onclick="press(6)">6</div>
+                <div class="key" onclick="press(7)">7</div><div class="key" onclick="press(8)">8</div><div class="key" onclick="press(9)">9</div>
+                <div style="width:70px"></div><div class="key" onclick="press(0)">0</div>
+                <div class="key" onclick="resetPass()" style="font-size: 0.9rem; color: red; border-color: #ddd;">Xóa</div>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <div id="final-screen">
+        <div id="flower-heart-container"></div>
+        <div class="message" id="wish-text"></div>
+        <button class="btn-surprise" id="btn-gift" onclick="startRain()">NHấn vào đây để nhận thêm quà nè...</button>
+    </div>
+
+    <script>
+        let userName = "";
+        let currentPass = "";
+        const correctPass = "0803";
+
+        function startGame() {
+            userName = document.getElementById('name-input').value.trim();
+            if(!userName) return;
+            document.getElementById('name-overlay').style.display = 'none';
+            document.getElementById('main-content').style.display = 'block';
+            document.getElementById('display-name-header').innerHTML = `Chào bạn <span class="highlight-name-large">${userName}</span> !`;
+            document.querySelectorAll('.user-name').forEach(el => el.innerText = userName);
+        }
+
+        function press(num) {
+            if(currentPass.length < 4) {
+                currentPass += num;
+                updateDots();
+                if(currentPass.length === 4) {
+                    if(currentPass === correctPass) successEffect();
+                    else {
+                        document.getElementById('keypad-area').classList.add('shake');
+                        setTimeout(() => { document.getElementById('keypad-area').classList.remove('shake'); resetPass(); }, 500);
+                    }
+                }
+            }
+        }
+
+        function resetPass() { currentPass = ""; updateDots(); }
+        function updateDots() {
+            const dots = document.querySelectorAll('.dot');
+            dots.forEach((dot, index) => {
+                if(index < currentPass.length) dot.classList.add('active');
+                else dot.classList.remove('active');
+            });
+        }
+
+        function successEffect() {
+            document.getElementById('cat-l').style.left = '42%';
+            document.getElementById('cat-r').style.right = '42%';
+            document.getElementById('cat-l').innerText = '🐱';
+            document.getElementById('cat-r').innerText = '🐱';
+            setTimeout(() => {
+                document.getElementById('cat-l').innerHTML = '🐱❤️🐱';
+                document.getElementById('cat-r').innerHTML = '';
+                setTimeout(() => {
+                    document.body.style.backgroundColor = 'black';
+                    document.getElementById('main-content').style.opacity = '0';
+                    startFireworks3D();
+                }, 800);
+            }, 1000);
+        }
+
+        function startFireworks3D() {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.style.display = 'block';
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            let hearts = [];
+            const heartColors = ['#ff0a54', '#ff477e', '#ff7096', '#ff85a2', '#fbb1bd'];
+            class Heart {
+                constructor() { this.reset(); }
+                reset() {
+                    this.x = canvas.width / 2; this.y = canvas.height / 2;
+                    this.size = Math.random() * 2 + 1; this.speed = Math.random() * 2 + 1;
+                    this.angle = Math.random() * Math.PI * 2;
+                    this.color = heartColors[Math.floor(Math.random() * heartColors.length)];
+                    this.opacity = 1; this.z = 0;
+                }
+                draw() {
+                    ctx.save(); ctx.translate(this.x, this.y); ctx.scale(this.z, this.z);
+                    ctx.beginPath(); ctx.moveTo(0, 0);
+                    ctx.bezierCurveTo(-this.size, -this.size, -this.size * 2, this.size / 3, 0, this.size * 2);
+                    ctx.bezierCurveTo(this.size * 2, this.size / 3, this.size, -this.size, 0, 0);
+                    ctx.fillStyle = this.color; ctx.globalAlpha = this.opacity; ctx.fill(); ctx.restore();
+                }
+                update() {
+                    this.x += Math.cos(this.angle) * this.speed;
+                    this.y += Math.sin(this.angle) * this.speed;
+                    this.z += 0.012; this.opacity -= 0.0025;
+                    if (this.opacity <= 0) this.reset();
+                }
+            }
+            for(let i=0; i<150; i++) hearts.push(new Heart());
+            function animate() {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                hearts.forEach(h => { h.update(); h.draw(); });
+                requestAnimationFrame(animate);
+            }
+            animate();
+            setTimeout(showFinalScreen, 4500);
+        }
+
+        function showFinalScreen() {
+            document.getElementById('canvas').style.display = 'none';
+            document.body.style.backgroundColor = 'var(--bg-color)';
+            document.getElementById('final-screen').style.display = 'flex';
+            
+            const container = document.getElementById('flower-heart-container');
+            const flowers = ['🌹', '🌸', '🌷', '🌺', '🌼', '🌻'];
+            const totalFlowers = 55; 
+
+            for (let i = 0; i < totalFlowers; i++) {
+                const flower = document.createElement('div');
+                flower.className = 'flower-in-heart';
+                flower.innerText = flowers[Math.floor(Math.random() * flowers.length)];
+                const t = (i / totalFlowers) * (Math.PI * 2);
+                const x = 16 * Math.pow(Math.sin(t), 3);
+                const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+                const finalX = x * 30; 
+                const finalY = y * 25;
+                const side = Math.floor(Math.random() * 4);
+                let startX, startY;
+                if(side === 0) { startX = -200; startY = Math.random() * window.innerHeight; }
+                else if(side === 1) { startX = window.innerWidth + 200; startY = Math.random() * window.innerHeight; }
+                else if(side === 2) { startX = Math.random() * window.innerWidth; startY = -200; }
+                else { startX = Math.random() * window.innerWidth; startY = window.innerHeight + 200; }
+                flower.style.left = (startX - window.innerWidth/2) + 'px';
+                flower.style.top = (startY - window.innerHeight/2) + 'px';
+                container.appendChild(flower);
+                setTimeout(() => {
+                    flower.style.opacity = '1';
+                    flower.style.left = finalX + 'px';
+                    flower.style.top = finalY + 'px';
+                }, i * 35);
+            }
+
+            setTimeout(() => {
+                const wishBox = document.getElementById('wish-text');
+                wishBox.style.opacity = '1';
+                wishBox.style.transform = 'translateY(0)';
+                typeMessage();
+            }, 1200);
+        }
+
+        function typeMessage() {
+            // Đã xóa các thẻ <br> gây tách hàng cho Tên
+            const msg = `Gửi mẹ yêu Phương Chung ! 🌹 🌹 🌹!<br>` +
+                        `Nhân ngày 8/3, Chúng con xin dành tất cả những lời chúc tốt đẹp nhất cho mẹ .<br>` +
+                        `Chúc Mẹ luôn rạng rỡ như những đóa hoa vừa nở, <br>` +  `luôn mỉm cười thật tươi vì nụ cười của mẹ là niềm vui của chúng con .<br>` +
+                        `Mong Mẹ mãi hạnh phúc, bình an,  <br>`+ `và thật nhiều sức khỏe mẹ nhé .<br>`+
+`                Chúng con yêu mẹ nhiều ❤️❤️ ❤️`;
+            
+            let i = 0;
+            const target = document.getElementById('wish-text');
+            target.innerHTML = "";
+            const timer = setInterval(() => {
+                target.innerHTML = msg.substring(0, i);
+                i++;
+                if(i > msg.length) {
+                    clearInterval(timer);
+                    const btn = document.getElementById('btn-gift');
+                    btn.style.opacity = '1';
+                    btn.style.transform = 'translateY(0)';
+                }
+            }, 30);
+        }
+
+        function startRain() {
+            const icons = ['🎁', '🧸', '💄', '💖', '👑'];
+            const compliments = ['Sức khỏe', 'Rạng rỡ', 'Hạnh phúc', 'Bình an','Vui vẻ','Cười'];
+            setInterval(() => {
+                const item = document.createElement('div');
+                item.className = 'falling';
+                if(Math.random() > 0.4) {
+                    item.innerText = icons[Math.floor(Math.random() * icons.length)];
+                    item.style.fontSize = '30px';
+                } else {
+                    item.innerText = compliments[Math.floor(Math.random() * compliments.length)];
+                    item.style.color = 'white'; item.style.fontWeight = 'bold';
+                    item.style.background = 'linear-gradient(45deg, #ff4d6d, #ff85a2)'; 
+                    item.style.padding = '8px 15px';
+                    item.style.borderRadius = '20px';
+                }
+                item.style.left = Math.random() * 100 + 'vw';
+                item.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                document.body.appendChild(item);
+                setTimeout(() => item.remove(), 4000);
+            }, 200);
+        }
+    </script>
+</body>
+</html>
